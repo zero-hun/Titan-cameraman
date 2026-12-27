@@ -1,0 +1,34 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Unpack source zip (if uploaded as one file)
+        run: |
+          if [ -f titan-armor-src.zip ]; then unzip -o titan-armor-src.zip; fi
+          test -f build.gradle
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.9.4'
+      - name: Build
+        run: |
+          set -o pipefail
+          gradle build --stacktrace 2>&1 | tee build-log.txt
+      - uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: titan-armor-jar
+          path: build/libs/*.jar
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: build-log
+          path: build-log.txt
+          
